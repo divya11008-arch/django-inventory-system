@@ -42,11 +42,12 @@ class Command(BaseCommand):
             'is_staff': True,
             'is_superuser': True,
         })
-        if created:
+        if created or admin_password:
             if not admin_password:
                 admin_password = secrets.token_urlsafe(12)
                 self.stdout.write(self.style.WARNING(f"Generated temporary admin password: {admin_password}"))
             admin_user.set_password(admin_password)
+            admin_user.is_active = True
             admin_user.save()
             admin_user.profile.role = UserProfile.ROLE_ADMIN
             admin_user.profile.phone = '+91 98200 11111'
@@ -61,11 +62,12 @@ class Command(BaseCommand):
             'is_staff': True,
             'is_superuser': False,
         })
-        if created:
+        if created or staff_password:
             if not staff_password:
                 staff_password = secrets.token_urlsafe(12)
                 self.stdout.write(self.style.WARNING(f"Generated temporary staff password: {staff_password}"))
             staff_user.set_password(staff_password)
+            staff_user.is_active = True
             staff_user.save()
             staff_user.profile.role = UserProfile.ROLE_STAFF
             staff_user.profile.phone = '+91 98200 22222'
