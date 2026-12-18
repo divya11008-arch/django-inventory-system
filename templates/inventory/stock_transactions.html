@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Stock Transactions Audit Log{% endblock %}
+
+{% block breadcrumbs %}
+    <li><a href="{% url 'inventory:stock_overview' %}">Inventory</a></li>
+    <li class="active">Transactions Log</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Stock Transactions History</h4>
+        <p class="text-muted small mb-0">Immutable, traceable audit log of all stock increases, sales deductions, and adjustments</p>
+    </div>
+    <div>
+        <a href="{% url 'inventory:export_transactions_csv' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-download me-1"></i> Export Audit Log CSV
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white p-3">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-3">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search reference or remarks...">
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <select name="product" class="form-select">
+                <option value="">All Products</option>
+                {% for prod in products %}
+                    <option value="{{ prod.id }}" {% if product_id == prod.id|stringformat:"s" %}selected{% endif %}>{{ prod.name }} ({{ prod.sku }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <select name="type" class="form-select">
+                <option value="">All Transaction Types</option>
+                {% for val, label in type_choices %}
+                    <option value="{{ val }}" {% if type_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-3 d-flex gap-1">
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control" title="From Date">
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control" title="To Date">
+        </div>
+
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-outline-primary w-100" title="Filter"><i class="bi bi-funnel"></i></button>
+            <a href="{% url 'inventory:stock_transactions' %}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Transactions Table -->
+<div class="card-table">
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>Tx ID</th>
+                    <th>Date & Time</th>
+                    <th>Product</th>
+                    <th>Type</th>
+                    <th>Quantity Changed</th>
+                    <th>Previous Stock</th>
+                    <th>New Stock</th>
+                    <th>Reference</th>
+                    <th>User</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in page_obj %}
+                    <tr>
+                        <td><code>#TX-{{ tx.id|stringformat:"05d" }}</code></td>
+                        <td class="small">{{ tx.created_at|date:"d M Y, H:i" }}</td>
+                        <td>
+                            <a href="{% url 'products:detail' tx.product.id %}" class="fw-semibold text-decoration-none">
+                                {{ tx.product.name }}
+                            </a>
+                            <small class="d-block text-muted">{{ tx.product.sku }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ tx.get_transaction_type_display }}</span>
+                        </td>
+                        <td>
+                            {% if tx.quantity > 0 %}
+                                <span class="badge badge-in-stock fs-7">+{{ tx.quantity }}</span>
+                            {% else %}
+                                <span class="badge badge-out-of-stock fs-7">{{ tx.quantity }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ tx.previous_stock }}</td>
+                        <td class="fw-bold">{{ tx.new_stock }}</td>
+                        <td><small class="text-navy fw-semibold">{{ tx.reference|default:"-" }}</small></td>
+                        <td><small class="text-muted">{{ tx.user.username|default:"System" }}</small></td>
+                        <td class="small text-muted" style="max-width: 200px;">{{ tx.remarks|default:"-" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-4 text-muted">
+                            <i class="bi bi-clock-history fs-2 d-block mb-2"></i>
+                            No stock transactions recorded matching your query.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'components/pagination.html' %}
+</div>
+{% endblock %}

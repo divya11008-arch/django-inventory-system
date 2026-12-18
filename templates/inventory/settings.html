@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}System Settings{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="active">Settings</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="form-card">
+            <h5 class="fw-bold mb-2"><i class="bi bi-gear-fill me-2 text-primary"></i> Company Profile & System Settings</h5>
+            <p class="text-muted small mb-4">Configure business details, currency formatting, and invoice header/footer settings</p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label">Company / Organization Name *</label>
+                        {{ form.company_name }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Currency Symbol *</label>
+                        {{ form.currency_symbol }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Support Email Address</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Contact Phone Number</label>
+                        {{ form.phone }}
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Registered Office / Warehouse Address</label>
+                        {{ form.address }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Default Reorder Alert Threshold</label>
+                        {{ form.default_reorder_level }}
+                        <small class="text-muted">Default alert level applied to newly created products</small>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Standard GST / Tax Rate (%)</label>
+                        {{ form.tax_percentage }}
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Invoice Footer Note / Terms</label>
+                        {{ form.invoice_footer_note }}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                    <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check2-circle me-1"></i> Save Configuration
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Local Databases
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+
+# Collected Static & Uploaded Media
+staticfiles/
+media/
+
+# Logs & OS Artifacts
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / Editor Folders
+.vscode/
+.idea/
+*.swp

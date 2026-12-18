@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Sales Management{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="active">Sales</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Sales Orders & Invoices</h4>
+        <p class="text-muted small mb-0">Record customer billing, cash/card/UPI sales, and automatic stock deduction</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'sales:export_csv' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-download me-1"></i> Export CSV
+        </a>
+        <a href="{% url 'sales:create' %}" class="btn btn-primary">
+            <i class="bi bi-cart-check me-1"></i> New Sales Order
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white p-3">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-3">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search invoice, customer, phone...">
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <select name="payment_method" class="form-select">
+                <option value="">All Payment Methods</option>
+                {% for val, label in payment_choices %}
+                    <option value="{{ val }}" {% if payment_method == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-3 d-flex gap-1">
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control" title="From Date">
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control" title="To Date">
+        </div>
+
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-outline-primary w-100" title="Filter"><i class="bi bi-funnel"></i></button>
+            <a href="{% url 'sales:list' %}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Sales Table -->
+<div class="card-table">
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>Invoice No</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Payment</th>
+                    <th>Units Sold</th>
+                    <th>Total Amount</th>
+                    <th>Status</th>
+                    <th>Billed By</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in page_obj %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'sales:detail' s.id %}" class="fw-bold text-navy text-decoration-none">
+                                {{ s.invoice_no }}
+                            </a>
+                        </td>
+                        <td>{{ s.sale_date|date:"d M Y" }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ s.customer_name|default:"Walk-in Customer" }}</div>
+                            {% if s.customer_phone %}<small class="text-muted">{{ s.customer_phone }}</small>{% endif %}
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ s.get_payment_method_display }}</span></td>
+                        <td>{{ s.total_units_count }} units</td>
+                        <td class="fw-bold text-success">₹{{ s.total_amount|floatformat:2|intcomma }}</td>
+                        <td>
+                            {% if s.status == 'completed' %}
+                                <span class="badge badge-in-stock"><i class="bi bi-check-circle-fill"></i> Completed</span>
+                            {% else %}
+                                <span class="badge badge-out-of-stock"><i class="bi bi-x-circle-fill"></i> Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td><small class="text-muted">{{ s.created_by.username|default:"-" }}</small></td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{% url 'sales:detail' s.id %}" class="btn-action" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'sales:invoice' s.id %}" class="btn-action" title="Print Sales Receipt" target="_blank">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                                {% if s.status != 'cancelled' and user.profile.is_admin %}
+                                <a href="{% url 'sales:cancel' s.id %}" class="btn-action btn-action-delete" title="Cancel & Restore Stock">
+                                    <i class="bi bi-x-circle"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-muted">
+                            <i class="bi bi-receipt fs-2 d-block mb-2"></i>
+                            No sales invoices found matching your query.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'components/pagination.html' %}
+</div>
+{% endblock %}

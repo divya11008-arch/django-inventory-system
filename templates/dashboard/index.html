@@ -1,0 +1,537 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Dashboard Overview{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="active">Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<!-- Top Header & Quick Actions -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold mb-1">Inventory Dashboard</h4>
+        <p class="text-muted small mb-0">Real-time overview of products, stock movement, purchases, and sales revenue</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'sales:create' %}" class="btn btn-primary">
+            <i class="bi bi-cart-check me-1"></i> New Sale
+        </a>
+        <a href="{% url 'purchases:create' %}" class="btn btn-outline-primary">
+            <i class="bi bi-bag-plus me-1"></i> New Purchase
+        </a>
+        <a href="{% url 'inventory:stock_adjustment' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-sliders me-1"></i> Stock Adjust
+        </a>
+    </div>
+</div>
+
+<!-- 8 Key Performance Indicator Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat d-flex align-items-center justify-content-between">
+            <div>
+                <div class="card-stat-title">Total Products</div>
+                <div class="card-stat-value">{{ total_products|intcomma }}</div>
+                <small class="text-muted"><a href="{% url 'products:list' %}" class="text-decoration-none">View catalog &rarr;</a></small>
+            </div>
+            <div class="card-stat-icon icon-blue">
+                <i class="bi bi-box-seam"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat d-flex align-items-center justify-content-between">
+            <div>
+                <div class="card-stat-title">Stock In Hand</div>
+                <div class="card-stat-value">{{ total_stock_units|intcomma }} <small class="fs-6 text-muted">units</small></div>
+                <small class="text-muted"><a href="{% url 'inventory:stock_overview' %}" class="text-decoration-none">Stock overview &rarr;</a></small>
+            </div>
+            <div class="card-stat-icon icon-cyan">
+                <i class="bi bi-boxes"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat d-flex align-items-center justify-content-between">
+            <div>
+                <div class="card-stat-title">Total Sales Revenue</div>
+                <div class="card-stat-value text-success">₹{{ total_sales_amount|floatformat:2|intcomma }}</div>
+                <small class="text-muted"><a href="{% url 'sales:list' %}" class="text-decoration-none text-success">View sales &rarr;</a></small>
+            </div>
+            <div class="card-stat-icon icon-green">
+                <i class="bi bi-currency-rupee"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat d-flex align-items-center justify-content-between">
+            <div>
+                <div class="card-stat-title">Total Purchases</div>
+                <div class="card-stat-value">₹{{ total_purchase_amount|floatformat:2|intcomma }}</div>
+                <small class="text-muted"><a href="{% url 'purchases:list' %}" class="text-decoration-none">View purchases &rarr;</a></small>
+            </div>
+            <div class="card-stat-icon icon-purple">
+                <i class="bi bi-cart-plus"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat d-flex align-items-center justify-content-between">
+            <div>
+                <div class="card-stat-title">Low Stock Alert</div>
+                <div class="card-stat-value text-warning">{{ low_stock_products_count }}</div>
+                <small class="text-muted"><a href="{% url 'inventory:low_stock' %}" class="text-decoration-none text-warning">Needs reorder &rarr;</a></small>
+            </div>
+            <div class="card-stat-icon icon-amber">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat d-flex align-items-center justify-content-between">
+            <div>
+                <div class="card-stat-title">Out of Stock</div>
+                <div class="card-stat-value text-danger">{{ out_of_stock_products_count }}</div>
+                <small class="text-muted"><a href="{% url 'inventory:low_stock' %}" class="text-decoration-none text-danger">Zero inventory &rarr;</a></small>
+            </div>
+            <div class="card-stat-icon icon-red">
+                <i class="bi bi-x-octagon"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat d-flex align-items-center justify-content-between">
+            <div>
+                <div class="card-stat-title">Categories</div>
+                <div class="card-stat-value">{{ total_categories }}</div>
+                <small class="text-muted"><a href="{% url 'categories:list' %}" class="text-decoration-none">Organize groups &rarr;</a></small>
+            </div>
+            <div class="card-stat-icon icon-blue">
+                <i class="bi bi-tags"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat d-flex align-items-center justify-content-between">
+            <div>
+                <div class="card-stat-title">Active Suppliers</div>
+                <div class="card-stat-value">{{ total_suppliers }}</div>
+                <small class="text-muted"><a href="{% url 'suppliers:list' %}" class="text-decoration-none">Manage vendors &rarr;</a></small>
+            </div>
+            <div class="card-stat-icon icon-cyan">
+                <i class="bi bi-truck"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4 Interactive Chart.js Visualizations -->
+<div class="row g-3 mb-4">
+    <!-- Chart 1: Monthly Sales Trend -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-3 bg-white p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Sales Revenue Trend</h6>
+                    <small class="text-muted">Monthly billing performance (Last 6 Months)</small>
+                </div>
+                <span class="badge bg-primary-subtle text-primary">Monthly</span>
+            </div>
+            <div style="height: 280px; position: relative;">
+                <canvas id="monthlySalesChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 3: Inventory by Category -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-3 bg-white p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Stock by Category</h6>
+                    <small class="text-muted">Units distribution</small>
+                </div>
+            </div>
+            <div style="height: 280px; position: relative;" class="d-flex align-items-center justify-content-center">
+                <canvas id="categoryDistributionChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 2: Purchase vs Sales Comparison -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 bg-white p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Purchases vs Sales Comparison</h6>
+                    <small class="text-muted">Monthly spend vs revenue</small>
+                </div>
+            </div>
+            <div style="height: 260px; position: relative;">
+                <canvas id="purchaseVsSalesChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 4: Stock Movement -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 bg-white p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Stock Movement Volume</h6>
+                    <small class="text-muted">Incoming stock vs outgoing sales vs damages</small>
+                </div>
+            </div>
+            <div style="height: 260px; position: relative;">
+                <canvas id="stockMovementChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Critical Inventory Monitor & Recent Transactions -->
+<div class="row g-3 mb-4">
+    <!-- Low Stock & Out of Stock Alerts -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 bg-white overflow-hidden h-100">
+            <div class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-danger">
+                    <i class="bi bi-exclamation-triangle-fill me-1 text-danger"></i> Stock Level Warnings
+                </h6>
+                <a href="{% url 'inventory:low_stock' %}" class="small text-decoration-none fw-semibold">View All Alerts &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product Name</th>
+                            <th>SKU</th>
+                            <th>Stock</th>
+                            <th>Reorder</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in out_of_stock_list %}
+                            <tr>
+                                <td class="fw-semibold text-truncate" style="max-width: 140px;">{{ item.name }}</td>
+                                <td><code>{{ item.sku }}</code></td>
+                                <td><span class="badge badge-out-of-stock">0 {{ item.unit }}</span></td>
+                                <td>{{ item.reorder_level }}</td>
+                                <td>
+                                    <a href="{% url 'purchases:create' %}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Create Purchase Order">Reorder</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        {% for item in low_stock_list %}
+                            <tr>
+                                <td class="fw-semibold text-truncate" style="max-width: 140px;">{{ item.name }}</td>
+                                <td><code>{{ item.sku }}</code></td>
+                                <td><span class="badge badge-low-stock">{{ item.current_quantity }} {{ item.unit }}</span></td>
+                                <td>{{ item.reorder_level }}</td>
+                                <td>
+                                    <a href="{% url 'purchases:create' %}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Create Purchase Order">Reorder</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            {% if not out_of_stock_list %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-success">
+                                        <i class="bi bi-shield-check fs-2 d-block mb-1"></i>
+                                        All inventory stocks are above reorder thresholds!
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Stock Audit Ledger -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 bg-white overflow-hidden h-100">
+            <div class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">
+                    <i class="bi bi-clock-history me-1 text-primary"></i> Recent Stock Movement Log
+                </h6>
+                <a href="{% url 'inventory:stock_transactions' %}" class="small text-decoration-none fw-semibold">Audit Log &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th>Qty</th>
+                            <th>New Stock</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in recent_transactions %}
+                            <tr>
+                                <td class="fw-semibold text-truncate" style="max-width: 140px;">{{ tx.product.name }}</td>
+                                <td>
+                                    <span class="small badge bg-light text-dark border">{{ tx.get_transaction_type_display }}</span>
+                                </td>
+                                <td>
+                                    {% if tx.quantity > 0 %}
+                                        <span class="text-success fw-bold">+{{ tx.quantity }}</span>
+                                    {% else %}
+                                        <span class="text-danger fw-bold">{{ tx.quantity }}</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="fw-semibold">{{ tx.new_stock }}</span></td>
+                                <td class="text-muted small">{{ tx.created_at|date:"d M H:i" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No transactions recorded yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Purchases & Sales Tables -->
+<div class="row g-3">
+    <!-- Recent Purchases -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 bg-white overflow-hidden">
+            <div class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-cart-plus me-1 text-primary"></i> Recent Purchase Orders</h6>
+                <a href="{% url 'purchases:list' %}" class="small text-decoration-none fw-semibold">View All &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>PO Ref</th>
+                            <th>Supplier</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in recent_purchases %}
+                            <tr>
+                                <td><a href="{% url 'purchases:detail' p.id %}" class="fw-semibold text-decoration-none">{{ p.reference_no }}</a></td>
+                                <td class="text-truncate" style="max-width: 150px;">{{ p.supplier.name }}</td>
+                                <td class="fw-bold">₹{{ p.total_amount|floatformat:2|intcomma }}</td>
+                                <td>
+                                    {% if p.status == 'received' %}
+                                        <span class="badge badge-in-stock">Received</span>
+                                    {% elif p.status == 'cancelled' %}
+                                        <span class="badge badge-out-of-stock">Cancelled</span>
+                                    {% else %}
+                                        <span class="badge badge-low-stock">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-3 text-muted">No purchases logged.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Sales -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 bg-white overflow-hidden">
+            <div class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-receipt me-1 text-success"></i> Recent Sales Invoices</h6>
+                <a href="{% url 'sales:list' %}" class="small text-decoration-none fw-semibold">View All &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Invoice</th>
+                            <th>Customer</th>
+                            <th>Method</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in recent_sales %}
+                            <tr>
+                                <td><a href="{% url 'sales:detail' s.id %}" class="fw-semibold text-decoration-none">{{ s.invoice_no }}</a></td>
+                                <td>{{ s.customer_name|default:"Walk-in Customer" }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ s.get_payment_method_display }}</span></td>
+                                <td class="fw-bold text-success">₹{{ s.total_amount|floatformat:2|intcomma }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-3 text-muted">No sales logged.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const monthsLabels = {{ chart_months_json|safe }};
+    const salesData = {{ chart_sales_json|safe }};
+    const purchasesData = {{ chart_purchases_json|safe }};
+    const categoryLabels = {{ category_labels_json|safe }};
+    const categoryData = {{ category_data_json|safe }};
+    const movementLabels = {{ movement_labels_json|safe }};
+    const movementData = {{ movement_data_json|safe }};
+
+    // Chart 1: Monthly Sales Line Chart
+    const ctxSales = document.getElementById('monthlySalesChart');
+    if (ctxSales) {
+        new Chart(ctxSales, {
+            type: 'line',
+            data: {
+                labels: monthsLabels,
+                datasets: [{
+                    label: 'Sales Revenue (₹)',
+                    data: salesData,
+                    borderColor: '#2563EB',
+                    backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    borderWidth: 2.5,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) { return '₹' + value.toLocaleString(); }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Chart 2: Purchase vs Sales Bar Chart
+    const ctxPvS = document.getElementById('purchaseVsSalesChart');
+    if (ctxPvS) {
+        new Chart(ctxPvS, {
+            type: 'bar',
+            data: {
+                labels: monthsLabels,
+                datasets: [
+                    {
+                        label: 'Purchases (₹)',
+                        data: purchasesData,
+                        backgroundColor: '#94A3B8',
+                        borderRadius: 6,
+                    },
+                    {
+                        label: 'Sales (₹)',
+                        data: salesData,
+                        backgroundColor: '#16A34A',
+                        borderRadius: 6,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) { return '₹' + value.toLocaleString(); }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Chart 3: Category Doughnut Chart
+    const ctxCat = document.getElementById('categoryDistributionChart');
+    if (ctxCat) {
+        new Chart(ctxCat, {
+            type: 'doughnut',
+            data: {
+                labels: categoryLabels,
+                datasets: [{
+                    data: categoryData,
+                    backgroundColor: [
+                        '#2563EB', '#16A34A', '#F59E0B', '#DC2626',
+                        '#9333EA', '#0284C7', '#EA580C', '#475569'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                },
+                cutout: '65%'
+            }
+        });
+    }
+
+    // Chart 4: Stock Movement Bar Chart
+    const ctxMove = document.getElementById('stockMovementChart');
+    if (ctxMove) {
+        new Chart(ctxMove, {
+            type: 'bar',
+            data: {
+                labels: movementLabels,
+                datasets: [{
+                    label: 'Units Transacted',
+                    data: movementData,
+                    backgroundColor: ['#2563EB', '#16A34A', '#DC2626'],
+                    borderRadius: 6,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

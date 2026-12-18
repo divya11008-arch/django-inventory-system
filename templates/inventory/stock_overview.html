@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Stock Management Overview{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="active">Stock Overview</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Stock Management Overview</h4>
+        <p class="text-muted small mb-0">Monitor live quantity in hand, reorder alerts, stock valuation, and adjustments</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'inventory:export_stock_csv' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-download me-1"></i> Export Stock CSV
+        </a>
+        <a href="{% url 'inventory:stock_adjustment' %}" class="btn btn-primary">
+            <i class="bi bi-sliders me-1"></i> Stock Adjustment
+        </a>
+    </div>
+</div>
+
+<!-- Stock Health Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Total Units in Warehouse</div>
+            <div class="card-stat-value text-navy">{{ total_units|intcomma }}</div>
+            <small class="text-muted">Catalog items: <strong>{{ total_products }} products</strong></small>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Total Inventory Valuation</div>
+            <div class="card-stat-value text-primary">₹{{ total_value|floatformat:2|intcomma }}</div>
+            <small class="text-muted">Calculated on purchase cost price</small>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Low Stock Threshold Items</div>
+            <div class="card-stat-value text-warning">{{ low_stock_count }}</div>
+            <small class="text-muted">Qty &le; Reorder Level</small>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Completely Out of Stock</div>
+            <div class="card-stat-value text-danger">{{ out_of_stock_count }}</div>
+            <small class="text-muted">Zero units remaining</small>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs & Filter Navigation -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white p-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-pills">
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'all' %}active{% endif %}" href="?tab=all{% if query %}&q={{ query }}{% endif %}{% if category_id %}&category={{ category_id }}{% endif %}">
+                    All Products ({{ total_products }})
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'in' %}active{% endif %}" href="?tab=in{% if query %}&q={{ query }}{% endif %}{% if category_id %}&category={{ category_id }}{% endif %}">
+                    In Stock
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-warning-emphasis {% if tab == 'low' %}active bg-warning text-dark{% endif %}" href="?tab=low{% if query %}&q={{ query }}{% endif %}{% if category_id %}&category={{ category_id }}{% endif %}">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> Low Stock ({{ low_stock_count }})
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-danger {% if tab == 'out' %}active bg-danger text-white{% endif %}" href="?tab=out{% if query %}&q={{ query }}{% endif %}{% if category_id %}&category={{ category_id }}{% endif %}">
+                    <i class="bi bi-x-circle-fill me-1"></i> Out of Stock ({{ out_of_stock_count }})
+                </a>
+            </li>
+        </ul>
+
+        <!-- Inline Search and Category Filter -->
+        <form method="get" class="d-flex gap-2">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if category_id == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search SKU / name..." style="min-width: 170px;">
+            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i></button>
+        </form>
+    </div>
+</div>
+
+<!-- Stock Table -->
+<div class="card-table">
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th>Current Quantity</th>
+                    <th>Reorder Level</th>
+                    <th>Stock Status</th>
+                    <th>Purchase Price</th>
+                    <th>Total Stock Cost</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in page_obj %}
+                    <tr>
+                        <td><code>{{ p.sku }}</code></td>
+                        <td>
+                            <a href="{% url 'products:detail' p.id %}" class="fw-bold text-navy text-decoration-none">
+                                {{ p.name }}
+                            </a>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ p.category.name }}</span></td>
+                        <td>
+                            <span class="fw-bold fs-6 {% if p.current_quantity <= 0 %}text-danger{% elif p.current_quantity <= p.reorder_level %}text-warning{% else %}text-success{% endif %}">
+                                {{ p.current_quantity }} {{ p.unit }}
+                            </span>
+                        </td>
+                        <td>{{ p.reorder_level }}</td>
+                        <td>
+                            {% if p.stock_status == 'Out of Stock' %}
+                                <span class="badge badge-out-of-stock"><i class="bi bi-x-circle-fill"></i> Out of Stock</span>
+                            {% elif p.stock_status == 'Low Stock' %}
+                                <span class="badge badge-low-stock"><i class="bi bi-exclamation-triangle-fill"></i> Low Stock</span>
+                            {% else %}
+                                <span class="badge badge-in-stock"><i class="bi bi-check-circle-fill"></i> In Stock</span>
+                            {% endif %}
+                        </td>
+                        <td>₹{{ p.purchase_price|floatformat:2|intcomma }}</td>
+                        <td class="fw-bold">₹{{ p.stock_value|floatformat:2|intcomma }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{% url 'inventory:stock_adjustment' %}?product={{ p.id }}" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Adjust Stock">
+                                    <i class="bi bi-sliders"></i> Adjust
+                                </a>
+                                {% if p.stock_status != 'In Stock' %}
+                                <a href="{% url 'purchases:create' %}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Reorder from Supplier">
+                                    <i class="bi bi-cart-plus"></i> Reorder
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-muted">
+                            <i class="bi bi-boxes fs-2 d-block mb-2"></i>
+                            No products found in this stock view.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'components/pagination.html' %}
+</div>
+{% endblock %}

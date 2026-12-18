@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Sales Revenue Report{% endblock %}
+
+{% block breadcrumbs %}
+    <li><a href="{% url 'reports:index' %}">Reports</a></li>
+    <li class="active">Sales Report</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Sales Revenue Report</h4>
+        <p class="text-muted small mb-0">Detailed breakdown of customer invoices, units sold, and revenue collections</p>
+    </div>
+    <div class="d-flex gap-2 no-print">
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer me-1"></i> Print Report
+        </button>
+        <a href="?payment_method={{ payment_method }}&date_from={{ date_from }}&date_to={{ date_to }}&export=csv" class="btn btn-primary">
+            <i class="bi bi-download me-1"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Total Completed Invoices</div>
+            <div class="card-stat-value text-navy">{{ total_invoices }}</div>
+            <small class="text-muted">In selected date filter</small>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Total Sales Revenue</div>
+            <div class="card-stat-value text-success">₹{{ total_revenue|floatformat:2|intcomma }}</div>
+            <small class="text-muted">Net sales collection</small>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white p-3 no-print">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <select name="payment_method" class="form-select">
+                <option value="">All Payment Methods</option>
+                {% for val, label in payment_choices %}
+                    <option value="{{ val }}" {% if payment_method == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control" title="From Date">
+        </div>
+        <div class="col-md-3">
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control" title="To Date">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+            <a href="{% url 'reports:sales' %}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Table -->
+<div class="card-table">
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>Invoice No</th>
+                    <th>Sale Date</th>
+                    <th>Customer</th>
+                    <th>Payment Method</th>
+                    <th>Units Sold</th>
+                    <th>Total Amount</th>
+                    <th>Billed By</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sales %}
+                    <tr>
+                        <td><code>{{ s.invoice_no }}</code></td>
+                        <td>{{ s.sale_date|date:"d M Y" }}</td>
+                        <td>{{ s.customer_name|default:"Walk-in Customer" }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ s.get_payment_method_display }}</span></td>
+                        <td>{{ s.total_units_count }} units</td>
+                        <td class="fw-bold text-success">₹{{ s.total_amount|floatformat:2|intcomma }}</td>
+                        <td><small class="text-muted">{{ s.created_by.username|default:"-" }}</small></td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No sales invoices found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot class="bg-light">
+                <tr>
+                    <th colspan="4" class="text-end">Total Revenue:</th>
+                    <th></th>
+                    <th class="text-success fs-6">₹{{ total_revenue|floatformat:2|intcomma }}</th>
+                    <th></th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% endblock %}

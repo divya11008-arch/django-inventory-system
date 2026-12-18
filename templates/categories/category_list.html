@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Product Categories{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="active">Categories</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Product Categories</h4>
+        <p class="text-muted small mb-0">Organize and group items in your inventory catalog</p>
+    </div>
+    {% if user.profile.is_admin %}
+    <a href="{% url 'categories:create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Add Category
+    </a>
+    {% endif %}
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white p-3">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-7">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search categories by name or description...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+            <a href="{% url 'categories:list' %}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Categories Table -->
+<div class="card-table">
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>Category Name</th>
+                    <th>Description</th>
+                    <th>Linked Products</th>
+                    <th>Status</th>
+                    <th>Created Date</th>
+                    {% if user.profile.is_admin %}
+                    <th class="text-end">Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in page_obj %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold text-navy">{{ cat.name }}</div>
+                        </td>
+                        <td class="text-muted small" style="max-width: 300px;">
+                            {{ cat.description|default:"No description provided." }}
+                        </td>
+                        <td>
+                            <a href="{% url 'products:list' %}?category={{ cat.id }}" class="badge bg-light text-primary text-decoration-none border px-2 py-1">
+                                <i class="bi bi-box me-1"></i> {{ cat.total_prods|default:cat.product_count }} Products
+                            </a>
+                        </td>
+                        <td>
+                            {% if cat.status == 'active' %}
+                                <span class="badge badge-active"><i class="bi bi-check-circle-fill"></i> Active</span>
+                            {% else %}
+                                <span class="badge badge-inactive"><i class="bi bi-x-circle-fill"></i> Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ cat.created_at|date:"d M Y" }}</td>
+                        {% if user.profile.is_admin %}
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{% url 'categories:edit' cat.id %}" class="btn-action" title="Edit Category">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'categories:delete' cat.id %}" class="btn-action btn-action-delete" title="Delete Category">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            <i class="bi bi-tags fs-2 d-block mb-2"></i>
+                            No categories found matching your query.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'components/pagination.html' %}
+</div>
+{% endblock %}

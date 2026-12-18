@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Stock Adjustment{% endblock %}
+
+{% block breadcrumbs %}
+    <li><a href="{% url 'inventory:stock_overview' %}">Stock Overview</a></li>
+    <li class="active">Stock Adjustment</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="form-card">
+            <h5 class="fw-bold mb-2"><i class="bi bi-sliders me-2 text-primary"></i> Manual Stock Adjustment</h5>
+            <p class="text-muted small mb-4">Record manual additions, write-offs for damaged/expired items, inventory count audits, or returns.</p>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger small">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Select Product *</label>
+                    {{ form.product }}
+                    {% if form.product.errors %}<div class="text-danger small">{{ form.product.errors.0 }}</div>{% endif %}
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Adjustment Type *</label>
+                        {{ form.adjustment_type }}
+                        {% if form.adjustment_type.errors %}<div class="text-danger small">{{ form.adjustment_type.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Quantity to Adjust *</label>
+                        {{ form.quantity }}
+                        {% if form.quantity.errors %}<div class="text-danger small">{{ form.quantity.errors.0 }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Reason for Adjustment *</label>
+                    {{ form.reason }}
+                    <small class="text-muted">e.g. Physical stock count discrepancy, water damage in transit, warranty return</small>
+                    {% if form.reason.errors %}<div class="text-danger small">{{ form.reason.errors.0 }}</div>{% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Additional Remarks / Notes</label>
+                    {{ form.notes }}
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                    <a href="{% url 'inventory:stock_overview' %}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check2-circle me-1"></i> Apply Stock Adjustment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

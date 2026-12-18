@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Stock Movement Report{% endblock %}
+
+{% block breadcrumbs %}
+    <li><a href="{% url 'reports:index' %}">Reports</a></li>
+    <li class="active">Stock Movement</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Stock Movement Audit Report</h4>
+        <p class="text-muted small mb-0">Track incoming purchases, sales volume, return restocks, and damage write-offs</p>
+    </div>
+    <div class="d-flex gap-2 no-print">
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer me-1"></i> Print Report
+        </button>
+        <a href="?type={{ tx_type }}&date_from={{ date_from }}&date_to={{ date_to }}&export=csv" class="btn btn-primary">
+            <i class="bi bi-download me-1"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Total Incoming Units (Stock In)</div>
+            <div class="card-stat-value text-success">+{{ total_in|intcomma }}</div>
+            <small class="text-muted">Purchases & Customer Returns</small>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Total Outgoing Units (Stock Out)</div>
+            <div class="card-stat-value text-danger">-{{ total_out|intcomma }}</div>
+            <small class="text-muted">Sales Orders, Supplier Returns & Damages</small>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white p-3 no-print">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <select name="type" class="form-select">
+                <option value="">All Movement Types</option>
+                {% for val, label in type_choices %}
+                    <option value="{{ val }}" {% if tx_type == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control" title="From Date">
+        </div>
+        <div class="col-md-3">
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control" title="To Date">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+            <a href="{% url 'reports:stock_movement' %}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Table -->
+<div class="card-table">
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Product Item</th>
+                    <th>Type</th>
+                    <th>Qty Changed</th>
+                    <th>Prev Stock</th>
+                    <th>New Stock</th>
+                    <th>Reference</th>
+                    <th>Performed By</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in transactions %}
+                    <tr>
+                        <td>{{ t.created_at|date:"d M Y, H:i" }}</td>
+                        <td class="fw-bold">{{ t.product.name }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ t.get_transaction_type_display }}</span></td>
+                        <td>
+                            {% if t.quantity > 0 %}
+                                <span class="text-success fw-bold">+{{ t.quantity }}</span>
+                            {% else %}
+                                <span class="text-danger fw-bold">{{ t.quantity }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ t.previous_stock }}</td>
+                        <td class="fw-bold">{{ t.new_stock }}</td>
+                        <td><code>{{ t.reference|default:"-" }}</code></td>
+                        <td><small class="text-muted">{{ t.user.username|default:"System" }}</small></td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">No stock movements found in this period.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

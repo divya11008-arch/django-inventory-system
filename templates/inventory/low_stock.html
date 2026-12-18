@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}Low Stock & Out of Stock Alerts{% endblock %}
+
+{% block breadcrumbs %}
+    <li><a href="{% url 'inventory:stock_overview' %}">Inventory</a></li>
+    <li class="active">Low Stock Alerts</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1 text-danger">
+            <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i> Stock Level Warning Monitor
+        </h4>
+        <p class="text-muted small mb-0">Critical inventory monitor identifying items at or below safety reorder thresholds</p>
+    </div>
+    <div>
+        <a href="{% url 'purchases:create' %}" class="btn btn-primary">
+            <i class="bi bi-cart-plus me-1"></i> Place Vendor Purchase Order
+        </a>
+    </div>
+</div>
+
+<!-- Alert Banner -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card border-danger border-2 shadow-sm rounded-3 p-3 bg-white d-flex flex-row align-items-center gap-3">
+            <div class="card-stat-icon icon-red">
+                <i class="bi bi-x-octagon-fill"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-danger mb-0">{{ out_of_stock.count }} Products Out of Stock</h5>
+                <small class="text-muted">Zero inventory available for sale</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-warning border-2 shadow-sm rounded-3 p-3 bg-white d-flex flex-row align-items-center gap-3">
+            <div class="card-stat-icon icon-amber">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-warning-emphasis mb-0">{{ low_stock.count }} Products Below Reorder Level</h5>
+                <small class="text-muted">Inventory requires immediate replenishment</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Out of Stock Table -->
+<div class="card-table mb-4">
+    <div class="card-table-header bg-danger-subtle">
+        <h6 class="fw-bold text-danger mb-0">
+            <i class="bi bi-x-circle-fill me-1"></i> Completely Out of Stock Items (Urgent Reorder Required)
+        </h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th>Current Stock</th>
+                    <th>Reorder Threshold</th>
+                    <th>Unit Cost</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in out_of_stock %}
+                    <tr>
+                        <td><code>{{ p.sku }}</code></td>
+                        <td>
+                            <a href="{% url 'products:detail' p.id %}" class="fw-bold text-danger text-decoration-none">
+                                {{ p.name }}
+                            </a>
+                        </td>
+                        <td>{{ p.category.name }}</td>
+                        <td><span class="badge badge-out-of-stock">0 {{ p.unit }}</span></td>
+                        <td><strong>{{ p.reorder_level }}</strong> {{ p.unit }}</td>
+                        <td>₹{{ p.purchase_price }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'purchases:create' %}" class="btn btn-sm btn-danger px-3">
+                                <i class="bi bi-cart-plus me-1"></i> Reorder Now
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-3 text-muted">No products are currently out of stock.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Low Stock Table -->
+<div class="card-table">
+    <div class="card-table-header bg-warning-subtle">
+        <h6 class="fw-bold text-warning-emphasis mb-0">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i> Low Stock Items (Quantity &le; Reorder Level)
+        </h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th>Current Stock</th>
+                    <th>Reorder Threshold</th>
+                    <th>Unit Cost</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in low_stock %}
+                    <tr>
+                        <td><code>{{ p.sku }}</code></td>
+                        <td>
+                            <a href="{% url 'products:detail' p.id %}" class="fw-bold text-navy text-decoration-none">
+                                {{ p.name }}
+                            </a>
+                        </td>
+                        <td>{{ p.category.name }}</td>
+                        <td><span class="badge badge-low-stock">{{ p.current_quantity }} {{ p.unit }}</span></td>
+                        <td><strong>{{ p.reorder_level }}</strong> {{ p.unit }}</td>
+                        <td>₹{{ p.purchase_price }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'purchases:create' %}" class="btn btn-sm btn-outline-primary px-3">
+                                <i class="bi bi-cart-plus me-1"></i> Restock
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-3 text-muted">All active products have healthy stock levels!</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

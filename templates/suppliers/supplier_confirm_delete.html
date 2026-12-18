@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Delete Supplier{% endblock %}
+
+{% block breadcrumbs %}
+    <li><a href="{% url 'suppliers:list' %}">Suppliers</a></li>
+    <li class="active">Confirm Delete</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 text-center p-4 bg-white">
+            <div class="text-danger mb-3">
+                <i class="bi bi-exclamation-triangle-fill display-4"></i>
+            </div>
+            <h5 class="fw-bold mb-2">Delete or Deactivate Supplier?</h5>
+            
+            {% if purchases_count > 0 %}
+                <p class="text-muted small mb-4">
+                    Supplier <strong>"{{ supplier.name }}"</strong> has <strong>{{ purchases_count }} linked purchase order(s)</strong>.
+                    To preserve financial and audit records, this supplier will be <strong>deactivated</strong> instead of deleted.
+                </p>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'suppliers:list' %}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-warning px-4">Deactivate Supplier</button>
+                    </div>
+                </form>
+            {% else %}
+                <p class="text-muted small mb-4">
+                    Are you sure you want to permanently delete supplier <strong>"{{ supplier.name }}"</strong>? This action cannot be undone.
+                </p>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'suppliers:list' %}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-danger px-4">Yes, Delete Supplier</button>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

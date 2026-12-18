@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Purchases Procurement Report{% endblock %}
+
+{% block breadcrumbs %}
+    <li><a href="{% url 'reports:index' %}">Reports</a></li>
+    <li class="active">Purchases Report</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Purchases Procurement Report</h4>
+        <p class="text-muted small mb-0">Financial procurement analysis by vendor and date range</p>
+    </div>
+    <div class="d-flex gap-2 no-print">
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer me-1"></i> Print Report
+        </button>
+        <a href="?supplier={{ supplier_id }}&status={{ status_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&export=csv" class="btn btn-primary">
+            <i class="bi bi-download me-1"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Total Purchase Orders</div>
+            <div class="card-stat-value text-navy">{{ total_orders }}</div>
+            <small class="text-muted">In selected date range</small>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-stat">
+            <div class="card-stat-title">Total Procurement Expenditure</div>
+            <div class="card-stat-value text-primary">₹{{ total_amount|floatformat:2|intcomma }}</div>
+            <small class="text-muted">Total financial spend</small>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white p-3 no-print">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <select name="supplier" class="form-select">
+                <option value="">All Suppliers</option>
+                {% for s in suppliers %}
+                    <option value="{{ s.id }}" {% if supplier_id == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="received" {% if status_filter == 'received' %}selected{% endif %}>Received</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control" title="From Date">
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control" title="To Date">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+            <a href="{% url 'reports:purchases' %}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Table -->
+<div class="card-table">
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>PO Ref</th>
+                    <th>Supplier / Vendor</th>
+                    <th>Purchase Date</th>
+                    <th>Status</th>
+                    <th>Total Units</th>
+                    <th>Total Amount</th>
+                    <th>Created By</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in purchases %}
+                    <tr>
+                        <td><code>{{ p.reference_no }}</code></td>
+                        <td class="fw-bold">{{ p.supplier.name }}</td>
+                        <td>{{ p.purchase_date|date:"d M Y" }}</td>
+                        <td>
+                            {% if p.status == 'received' %}
+                                <span class="badge badge-in-stock">Received</span>
+                            {% elif p.status == 'cancelled' %}
+                                <span class="badge badge-out-of-stock">Cancelled</span>
+                            {% else %}
+                                <span class="badge badge-low-stock">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ p.total_units_count }} units</td>
+                        <td class="fw-bold">₹{{ p.total_amount|floatformat:2|intcomma }}</td>
+                        <td><small class="text-muted">{{ p.created_by.username|default:"-" }}</small></td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No purchase records found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot class="bg-light">
+                <tr>
+                    <th colspan="4" class="text-end">Total Expenditure:</th>
+                    <th></th>
+                    <th class="text-primary fs-6">₹{{ total_amount|floatformat:2|intcomma }}</th>
+                    <th></th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% endblock %}
